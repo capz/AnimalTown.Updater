@@ -41,9 +41,9 @@ you choose MMCE, the previous playable copies are kept.
 
 ## Automatic cleanup of older copies
 
-Press **X** on the updater screen to turn **Delete older copies on all writable
-cards** on or off. The toggle starts off each time you launch the updater and stays
-available while it checks, downloads and verifies the release.
+Press **Z** to change the **Delete older copies on all writable cards** toggle
+at the bottom of the updater. It starts off each time you launch the updater
+and stays available while it checks, downloads and verifies the release.
 
 With cleanup on, the updater scans every mounted writable SD card after
 verifying the new image and preparing its boot handoff. This includes writable

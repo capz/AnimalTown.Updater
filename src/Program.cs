@@ -34,9 +34,9 @@ internal static class Program
             int phase=Updater.Phase;
             if(!cleanupChoice.Task.IsCompleted){
                 if(input.B.WasPressed)cancel.Cancel();
-                if(Updater.CleanupAvailable&&input.X.WasPressed)cleanupEnabled=!cleanupEnabled;
                 // The worker waits here for the last choice shown by the UI.
                 if(phase==Updater.InstallationPhase)cleanupChoice.SetResult(cleanupEnabled);
+                else if(Updater.CleanupAvailable&&input.Z.WasPressed)cleanupEnabled=!cleanupEnabled;
             }
             console.Draw(Updater.Status,true,false,phase,Updater.DownloadedBytes,Updater.TotalBytes,Updater.Artifact,
                 summary:Updater.ReleaseSummary,updateVersion:Updater.ReleaseVersion,cleanupEnabled:cleanupEnabled,
