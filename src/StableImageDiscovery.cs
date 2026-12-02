@@ -25,7 +25,7 @@ internal sealed class StableImage
 
 internal static class StableImageDiscovery
 {
-    private delegate void VisitImage(string path,string version);
+    private delegate bool VisitImage(string path,string version);
 
     internal static bool TryFileVersion(string path,out string version)
     {
@@ -70,11 +70,22 @@ internal static class StableImageDiscovery
     internal static async Task<StableImage> ScanAsync(string root,CancellationToken token,Action<string>? reportPath=null)
     {
         StableImage? best=null;
-        await VisitStableImagesAsync(root,"",token,reportPath,(path,version)=>{
+        await VisitImagesAsync(root,"",true,token,reportPath,(path,version)=>{
             if(best==null||CompareVersions(version,best.Version)>0||CompareVersions(version,best.Version)==0&&ComparePaths(path,best.Path)<0)
                 best=new StableImage(path,version);
+            return false;
         });
         token.ThrowIfCancellationRequested();return best??throw new IOException("No stable AnimalTown ISO was found on the GC Loader volume");
+    }
+    internal static async Task<string> FindVersionAsync(string root, string installedVersion)
+    {
+        string found = "";
+        await VisitImagesAsync(root, "", false, CancellationToken.None, null, (path, version) => {
+            if (version != installedVersion) return false;
+            found = path;
+            return true;
+        });
+        return found;
     }
     internal static async Task<string> RemoveOlderCopiesAsync(string[] roots, string published, string releaseVersion)
     {
@@ -82,12 +93,13 @@ internal static class StableImageDiscovery
         Action<string> reportPath = path => currentPath = path;
         VisitImage removeOlder = (path, version) => {
             if (CompareVersions(version, releaseVersion) < 0) File.Delete(path);
+            return false;
         };
         foreach (string root in roots)
         {
             try
             {
-                await VisitStableImagesAsync(root, published, CancellationToken.None, reportPath, removeOlder);
+                await VisitImagesAsync(root, published, true, CancellationToken.None, reportPath, removeOlder);
             }
             catch (Exception error)
             {
@@ -101,7 +113,7 @@ internal static class StableImageDiscovery
         }
         return warning;
     }
-    private static async Task VisitStableImagesAsync(string root,string excludedImage,CancellationToken token,Action<string>? reportPath,VisitImage visit)
+    private static async Task VisitImagesAsync(string root,string excludedImage,bool stableOnly,CancellationToken token,Action<string>? reportPath,VisitImage visit)
     {
         int work=0,depth=0;
         var header=new byte[ImageFiles.HeaderSize];
@@ -134,8 +146,8 @@ internal static class StableImageDiscovery
                 if(ComparePaths(path,excludedImage)==0)continue;
                 // Real read failures abort; bad/foreign headers are rejected.
                 if(!ImageFiles.TryReadVersion(path,header,out string version))continue;
-                try{ReleaseInfo.ParseStableVersion(version);}catch(FormatException){continue;}
-                visit(path,version);
+                if(stableOnly){try{ReleaseInfo.ParseStableVersion(version);}catch(FormatException){continue;}}
+                if(visit(path,version))return;
             }
         }finally{
             for(int i=0;i<cursors.Length;i++)cursors[i]?.Dispose();

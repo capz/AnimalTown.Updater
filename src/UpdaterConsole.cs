@@ -26,7 +26,8 @@ internal sealed class UpdaterConsole : IDisposable
     private float Measure(string text)=>font.MeasureText(text,scale).X;
     private float MeasureDiagnostic(string text)=>font.MeasureText(text,diagnosticScale).X;
     internal void Draw(string status,bool busy,bool failed,int phase,long received,long total,string artifact,string detail="",string operation="",
-        string summary="",string updateVersion="",bool cleanupEnabled=false,bool cleanupWarning=false,string destination="",bool cleanupAvailable=true)
+        string summary="",string updateVersion="",bool cleanupEnabled=false,bool cleanupWarning=false,string destination="",
+        bool cleanupAvailable=true,bool destinationAvailable=false,bool retryReturn=false,bool showReturn=true)
     {
         speed.Update(busy&&!failed&&phase==3,received,total,Clock.Timestamp);
         if(status!=cachedStatus||failed!=cachedFailed){cachedStatus=status;cachedFailed=failed;lineCount=ConsoleText.Wrap(status,Width-dotCell*3-10,measure,failed?failureLines:lines);}
@@ -86,14 +87,16 @@ internal sealed class UpdaterConsole : IDisposable
             if(speed.Eta.Length>0)Right(speed.Eta,Left+Width,y+57,11,muted);
         }else Text("GITHUB RELEASES / NKIT IMAGE",Left,y+28,12,muted);
         ui.FillRectangle(new RectF(Left,FooterY,Width,1),rule);
-        if(failed||!busy)Text(cleanupWarning?"A  START GAME":"B  EXIT",Left,409,12,muted);
+        if(retryReturn)Text("A  RETRY",Left,409,12,muted);
+        else if((failed||!busy)&&showReturn)Text(cleanupWarning?"A  START GAME":"B  RETURN",Left,409,12,muted);
         if(busy&&!failed&&phase<5){
-            Text("B  CANCEL",Left,409,12,muted);
+            Text("B  CANCEL",Left,destinationAvailable?400:409,12,muted);
+            if(destinationAvailable)Text("START  DESTINATION",Left,416,11,ink);
             if(cleanupAvailable) DrawCleanupToggle(cleanupEnabled);
         }
         ui.End();device.EndFrame();
     }
-    internal void DrawDestinations(UpdateVolume[] destinations,int selected)
+    internal void DrawDestinations(UpdateVolume[] destinations,int selected,bool canBack=false)
     {
         BeginFrame("");
         Text("Choose where to save the update",Left,BodyTop+16,20,ink);
@@ -107,7 +110,7 @@ internal sealed class UpdaterConsole : IDisposable
         ui.FillRectangle(new RectF(Left,FooterY,Width,1),rule);
         Text("D-PAD  MOVE",Left,409,12,muted);
         Text("A  SELECT",Left+Width/2-35,409,12,muted);
-        Right("B  CANCEL",Left+Width,409,12,muted);
+        Right(canBack?"B  BACK":"B  CANCEL",Left+Width,409,12,muted);
         ui.End();device.EndFrame();
     }
     private void BeginFrame(string destination)
