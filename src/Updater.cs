@@ -26,16 +26,20 @@ internal static class Updater
     internal static UpdateVolume[] Destinations=new UpdateVolume[0];
     internal static string DestinationLabel="";
     internal static bool CleanupAvailable=true;
-    internal static async Task<PreparedDol?> Run(CancellationToken token,Task<int> destinationChoice,Task<bool> cleanupChoice)
+    internal static bool AwaitingDownloadDestination;
+    private static string installedVersion="";
+    internal static async Task<PreparedDol?> Run(CancellationToken token,Task<int> destinationChoice,
+        Task<int> downloadDestination,Task<bool> cleanupChoice)
     {
         Operation="Read game launch request";Status="Reading game launch information";
         var request=LaunchRequest.Parse(NativeLaunchArguments.Read());
         await Task.Yield();token.ThrowIfCancellationRequested();
         Operation="Read launched ISO version";CurrentPath=IsoVersion.DiscPath;Status="Reading the running release version";
         if(!Storage.IsMounted(StorageDevice.DvdDrive)&&!Storage.MountDisc())throw new IOException("Could not mount the launched AnimalTown disc");
-        string installedVersion;
-        using(var version=File.OpenRead(IsoVersion.DiscPath))installedVersion=IsoVersion.Read(version);
-        request.VerifyInstalledVersion(installedVersion);
+        string versionOnDisc;
+        using(var version=File.OpenRead(IsoVersion.DiscPath))versionOnDisc=IsoVersion.Read(version);
+        request.VerifyInstalledVersion(versionOnDisc);
+        installedVersion=versionOnDisc;
         // The updater and its console are resident in MEM1. Never touch an
         // image while dvd:/ still owns its source volume.
         Operation="Release source disc";CurrentPath="dvd:/";Status="Releasing the game disc";
@@ -52,9 +56,9 @@ internal static class Updater
             token.ThrowIfCancellationRequested();
             if(destinations.Length==0){CurrentPath="";throw new IOException("No writable SD card available for the update.");}
             int selected=0;
+            if(destinations.Length>1){Operation="Choose update destination";CurrentPath="";}
+            Destinations=destinations;
             if(destinations.Length>1){
-                Operation="Choose update destination";CurrentPath="";
-                Destinations=destinations;
                 selected=await destinationChoice;
                 token.ThrowIfCancellationRequested();
             }
@@ -63,9 +67,7 @@ internal static class Updater
             // Stage Swiss before configuring HTTPS or changing any game images.
             string swissPath="";
             if(destination.CanBoot){
-                Operation="Prepare Swiss launch helper";CurrentPath=destination.Root;Status="Finding Swiss on mounted SD cards";
-                var swiss=await volumes.FindSwissAsync(destination,token,static path=>CurrentPath=path);
-                swissPath=swiss.Path;CurrentPath=swissPath;Status="Preparing Swiss r"+swiss.Revision;
+                swissPath=await FindSwissPathAsync(volumes,destination,token);
                 launch=await DolLauncher.PrepareAsync(swissPath,token);
             }
             Phase=1;Operation="Start Broadband Adapter";CurrentPath="";Status="Starting Broadband Adapter";
@@ -79,6 +81,17 @@ internal static class Updater
                 var release=await ReadStableRelease(http,token);
                 if(ReleaseInfo.NeedsStableUpdate(installedVersion,release.Version)){
                     ReleaseVersion=release.Version;ReleaseSummary=release.Summary;
+                    Status="Preparing the download";
+                    AwaitingDownloadDestination=true;
+                    destination=destinations[await downloadDestination];
+                    token.ThrowIfCancellationRequested();
+                    DestinationLabel=destination.Label;CleanupAvailable=destination.CanBoot;
+                    if(destination.CanBoot&&launch==null){
+                        swissPath=await FindSwissPathAsync(volumes,destination,token);
+                        launch=await DolLauncher.PrepareAsync(swissPath,token);
+                    }else if(!destination.CanBoot){
+                        launch?.Dispose();launch=null;
+                    }
                     Artifact=release.Name;TotalBytes=release.Size;target=LaunchRequest.DownloadPath(destination.GamesDirectory,release.Name);
                     CurrentPath=destination.GamesDirectory;
                     Directory.CreateDirectory(destination.GamesDirectory);
@@ -124,6 +137,38 @@ internal static class Updater
         }catch{
             launch?.Dispose();
             try{TlsConfiguration.Reset();NetworkRuntime.Stop();}catch{ }
+            throw;
+        }
+    }
+    private static async Task<string> FindSwissPathAsync(UpdateVolumes volumes,UpdateVolume destination,CancellationToken token)
+    {
+        Operation="Prepare Swiss launch helper";CurrentPath=destination.Root;Status="Finding Swiss on mounted SD cards";
+        var swiss=await volumes.FindSwissAsync(destination,token,static path=>CurrentPath=path);
+        CurrentPath=swiss.Path;Status="Preparing Swiss r"+swiss.Revision;
+        return swiss.Path;
+    }
+
+    internal static async Task<PreparedDol?> PrepareReturnAsync()
+    {
+        string version=installedVersion;
+        if(version.Length==0){
+            // A cancel before disc verification can still carry the game's exact launch identity.
+            try{version=LaunchRequest.Parse(NativeLaunchArguments.Read()).Version;}
+            catch(IOException){}
+            catch(FormatException){}
+        }
+        if(Storage.IsMounted(StorageDevice.DvdDrive))Storage.Unmount(StorageDevice.DvdDrive);
+        PreparedDol? launch=null;
+        try{
+            using var volumes=new UpdateVolumes();
+            await volumes.MountAsync(CancellationToken.None,static path=>CurrentPath=path);
+            var swiss=await volumes.FindSwissAsync(null,CancellationToken.None,static path=>CurrentPath=path);
+            launch=await DolLauncher.PrepareAsync(swiss.Path);
+            string image=version.Length==0?"":await volumes.FindInstalledImageAsync(version);
+            launch.SetArguments(SwissLaunch.ReturnArguments(swiss.Path,image));
+            return launch;
+        }catch{
+            launch?.Dispose();
             throw;
         }
     }

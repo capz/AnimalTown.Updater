@@ -52,6 +52,12 @@ foreach(string launchTarget in new[]{"gcloader:/Games/Café 猫/AnimalTown-0.14.
 }
 foreach(string launchTarget in new[]{"gcloader:/../escape.iso","gcloader:/bad\nAutoBoot=No.iso","gcloader:/bad=setting.iso"})
     Reject(()=>SwissLaunch.Arguments("gcloader:/boot.dol",launchTarget),"Swiss autoload cannot inject a configuration or escape the volume");
+Check(SwissLaunch.ReturnArguments("gcloader:/boot.dol","sd:/games/renamed.gcm").SequenceEqual(
+    SwissLaunch.Arguments("gcloader:/boot.dol","sd:/games/renamed.gcm")),"return autoloads the exact installed image through its Swiss device path");
+foreach(string target in new[]{"","sd:/games/bad=setting.iso"})
+    Check(SwissLaunch.ReturnArguments("gcloader:/boot.dol",target).SequenceEqual(
+        new[]{"gcloader:/boot.dol","Autoload=","AutoBoot=No","BS2Boot=No","Prefer Clean Boot=No"}),
+        "return opens the Swiss browser with stale autoload and IPL boot disabled when the target is unresolved");
 foreach(var (root,swissRoot) in new[]{("sd:/","sdc:/"),("carda:/","sda:/"),("cardb:/","sdb:/")}){
     const string asset="AnimalTown-0.23.0.nkit.iso";
     string destination=LaunchRequest.DownloadPath(root+"games/",asset);
@@ -374,6 +380,10 @@ try{
     interrupted=false;try{await pending;}catch(OperationCanceledException){interrupted=true;}
     Check(interrupted&&File.Exists(selected.Path),"cancellation after a scan yield releases its enumeration and preserves installed data");
     Image("AnimalTown-20.0.0.iso","20.0.0");
+    Check(await StableImageDiscovery.FindVersionAsync(volume,"1.10.12")==selected.Path,"return finds the running build even when a newer image is present");
+    Check(await StableImageDiscovery.FindVersionAsync(volume,"1005.0.0+abcdef123456")==Path.Combine(volume,"renamed-preview.iso"),
+        "return finds the exact development build by its embedded version after renaming");
+    Check(await StableImageDiscovery.FindVersionAsync(volume,"0.1.0")=="","return leaves Swiss in the browser when the running build is unavailable");
     using(var locked=new FileStream(Path.Combine(volume,"AnimalTown-20.0.0.iso"),FileMode.Open,FileAccess.Read,FileShare.None)){
         string stoppedAt="";bool refused=false;try{await StableImageDiscovery.ScanAsync(volume,default,path=>stoppedAt=path);}catch(IOException){refused=true;}
         Check(refused,"unreadable candidates abort discovery rather than silently selecting a possibly older ISO");

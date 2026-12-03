@@ -11,11 +11,13 @@ physical drive to the image and verifies disc readback before starting Swiss.
 By default the updater keeps existing images and skips the installed-image scan.
 
 Swiss receives separate `Autoload=<image>`, `AutoBoot=Yes`, `BS2Boot=No` and
-`Prefer Clean Boot=No` arguments, with its executable path as argv[0]. Both a
+`Prefer Clean Boot=No` arguments, with its executable path as argv[0]. A
 newly installed image uses this handoff. An already-current or newer running
-disc instead reports success and waits for B to exit, without guessing a path
-to autoload. Swiss is
-still the image loader; its own startup or error screens can appear, and holding
+disc reports success and waits for **B** to return. Canceling an update also
+returns through Swiss. The updater looks for the exact running build on
+mounted bootable cards and opens the Swiss browser when that build cannot be
+found. If Swiss is unavailable, the updater shows the error and lets you retry.
+Swiss is the image loader. Its startup or error screens can appear, and holding
 B retains Swiss's intentional autoboot override. This restarts the game; it does
 not restore the previous process's live memory.
 
@@ -26,6 +28,8 @@ It uses the only writable card automatically. With multiple writable cards,
 use **D-pad Up/Down** to highlight a card and press **A** to confirm or **B** to
 cancel. The update keeps the published filename in the selected card's `/games`
 directory. The card needs enough contiguous free space for the release.
+Once the cards are detected, press **Start** to open the picker again before
+the download starts. Press **B** in this picker to keep the current destination.
 
 PicoBoot and PicoLoader setups use the same SD2SP2 and SD Gecko destinations.
 The updater lists the card by its adapter, and accepts a supported Swiss DOL
@@ -41,9 +45,9 @@ you choose MMCE, the previous playable copies are kept.
 
 ## Automatic cleanup of older copies
 
-Press **X** on the updater screen to turn **Delete older copies on all writable
-cards** on or off. The toggle starts off each time you launch the updater and stays
-available while it checks, downloads and verifies the release.
+Press **Z** to change the **Delete older copies on all writable cards** toggle
+at the bottom of the updater. It starts off each time you launch the updater
+and stays available while it checks, downloads and verifies the release.
 
 With cleanup on, the updater scans every mounted writable SD card after
 verifying the new image and preparing its boot handoff. This includes writable

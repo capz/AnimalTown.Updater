@@ -35,7 +35,7 @@ internal static class Program
         string[] expectedRoots=multi?new[]{"gcloader:/","sd:/","cardb:/"}:
             adaptersOnly?new[]{"sd:/","cardb:/"}:mmce?new[]{"carda:/","cardb:/"}:new string[0];
         var destinationChoice=new TaskCompletionSource<int>();
-        var scan=UpdateWorker.Run(CancellationToken.None,destinationChoice.Task,Task.FromResult(false));
+        var scan=UpdateWorker.Run(CancellationToken.None,destinationChoice.Task,Task.FromResult(0),Task.FromResult(false));
 #else
         if(!Storage.Mount(StorageDevice.GcLoader))return 10;
         var scan=StableImageDiscovery.ScanAsync("gcloader:/",CancellationToken.None);
@@ -45,7 +45,7 @@ internal static class Program
             if(++pumps>100000)throw new Exception("Scan did not settle");
 #if SCAN_UPDATER
             var destinations=Updater.Destinations;
-            if(destinations.Length>0&&!destinationChoice.Task.IsCompleted){
+            if(destinations.Length>1&&!destinationChoice.Task.IsCompleted){
                 if(destinations.Length!=expectedRoots.Length)throw new Exception("Writable destination count is incorrect");
                 for(int i=0;i<destinations.Length;i++)
                     if(destinations[i].Root!=expectedRoots[i])throw new Exception("Writable destination is incorrect");

@@ -13,6 +13,7 @@
 enum { BASE=0x80004000u, ABI=BASE+64u, COMMAND=BASE+256u, TABLE=BASE+4608u };
 static const uint8_t game_arguments[]="dvd:/animal-town-updater.dol\0--animaltown-update=2\0" "0.11.36+012345abcdef";
 static const uint8_t swiss_arguments[]="gcloader:/animaltown-updater/swiss.dol\0Autoload=gcldr:/Games/Caf\xc3\xa9 \xe7\x8c\xab/AnimalTown-0.11.37.nkit.iso\0AutoBoot=Yes\0BS2Boot=No\0Prefer Clean Boot=No";
+static const uint8_t swiss_browser_arguments[]="sd:/ipl.dol\0Autoload=\0AutoBoot=No\0BS2Boot=No\0Prefer Clean Boot=No";
 static const uint8_t *arguments;
 static size_t argument_bytes;
 static unsigned expected_argc;
@@ -65,7 +66,8 @@ int main(void)
     DndArray *dol=array(image,sizeof(image));
     const struct {const uint8_t *bytes;size_t length;unsigned argc;} cases[]={
         {game_arguments,sizeof(game_arguments),3},
-        {swiss_arguments,sizeof(swiss_arguments),5}
+        {swiss_arguments,sizeof(swiss_arguments),5},
+        {swiss_browser_arguments,sizeof(swiss_browser_arguments),5}
     };
     for(size_t i=0;i<sizeof(cases)/sizeof(cases[0]);i++){
         arguments=cases[i].bytes;argument_bytes=cases[i].length;expected_argc=cases[i].argc;
@@ -82,6 +84,6 @@ int main(void)
     word(dol->data+260,0x5f617267u);token=dnd_dol_prepare(dol);assert(token>0);
     args->data[0]=0;assert(dnd_dol_arguments(token,args)==-10);assert(dnd_dol_dispose(token)==0);
     free(args);free(dol);
-    puts("Launch argv handoff: game v2 and Swiss Autoload, real SDK producer, UTF-8 paths and CRT round trips passed");
+    puts("Launch argv handoff: game v2, Swiss autoload and browser return, SDK producer, UTF-8 paths and CRT round trips passed");
     return 0;
 }
