@@ -9,9 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Read-only diagnostics use the private block shape of the pinned runtime.
- * The runner checks that shape before inserting nonallocating observations. */
-typedef struct Block {uint32_t size;uint8_t marked,free;uint16_t reserved;struct Block *next;} Block;
 static size_t peak_used,total_allocated,allocations,peak_post_gc_live;
 static size_t entries,opens,iso_opens,header_bytes,highest_header_bytes,highest_entry_index,swiss_probe_bytes;
 static int highest_handle,swiss_probe_handle;
@@ -99,8 +96,7 @@ void dnd_scan_heap_allocated(DndManagedHeap *heap,size_t bytes)
 }
 void dnd_scan_heap_collected(DndManagedHeap *heap)
 {
-    size_t live=0;
-    for(Block *block=heap->blocks;block;block=block->next)if(!block->free)live+=((sizeof(Block)+7u)&~7u)+block->size;
+    size_t live=dnd_managed_heap_stats(heap).live_bytes;
     if(live>peak_post_gc_live)peak_post_gc_live=live;
 }
 void dnd_console_write_line(const char *text){

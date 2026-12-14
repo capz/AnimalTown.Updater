@@ -19,13 +19,13 @@ ROOT=Path(__file__).resolve().parents[1]
 def instrument_runtime(sdk,destination):
     source=(sdk/"source/managed_runtime.c").read_text()
     array_point="    array->elements_are_references = references ? 1 : 0;\n    return array;"
-    allocation_point="    rebuild_free_list(heap);\n    return object;"
-    if source.count(array_point)!=1 or source.count(allocation_point)!=1:
+    allocation_point="return prepare_block(block, type);"
+    if source.count(array_point)!=1 or source.count(allocation_point)!=2:
         raise RuntimeError("SDK runtime observation point changed; review the bootstrap fixture")
     source=source.replace(array_point,"    array->elements_are_references = references ? 1 : 0;\n"
                           "    dnd_bootstrap_observe_array(array);\n    return array;")
-    source=source.replace(allocation_point,"    rebuild_free_list(heap);\n"
-                          "    dnd_bootstrap_observe_heap(heap);\n    return object;")
+    # Observe both reused holes and allocations at the end of the heap.
+    source=source.replace(allocation_point,"dnd_bootstrap_observe_heap(heap); "+allocation_point)
     destination.write_text('#include "dnd_managed.h"\n'
                            'void dnd_bootstrap_observe_array(DndArray *);\n'
                            'void dnd_bootstrap_observe_heap(DndManagedHeap *);\n'+source)
