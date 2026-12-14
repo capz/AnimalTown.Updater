@@ -54,11 +54,9 @@ def swiss_fixture(volume):
 
 def instrument_runtime(sdk,output):
     source=(sdk/'source/managed_runtime.c').read_text()
-    shape='uint32_t size;\n    uint8_t marked;\n    uint8_t free;\n    uint16_t reserved;\n    struct DndHeapBlock *next;'
-    if shape not in source:raise RuntimeError('Pinned runtime heap-block diagnostic shape changed')
-    point='    rebuild_free_list(heap);\n    return object;'
-    if source.count(point)!=1:raise RuntimeError('Pinned allocation observation point changed')
-    source=source.replace(point,'    rebuild_free_list(heap);\n    dnd_scan_heap_allocated(heap,block_header_size()+block->size);\n    return object;')
+    point='return prepare_block(block, type);'
+    if source.count(point)!=2:raise RuntimeError('Pinned allocation observation points changed')
+    source=source.replace(point,'dnd_scan_heap_allocated(heap,block_header_size()+block->size); '+point)
     point='    rebuild_free_list(heap);\n}\n\nvoid dnd_eh_push'
     if source.count(point)!=1:raise RuntimeError('Pinned GC observation point changed')
     source=source.replace(point,'    rebuild_free_list(heap);\n    dnd_scan_heap_collected(heap);\n}\n\nvoid dnd_eh_push')

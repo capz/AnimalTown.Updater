@@ -8,8 +8,8 @@ internal sealed class UpdaterConsole : IDisposable
     private const float Left=48,Width=544,BodyTop=111,FooterY=391;
     private const float SummaryGap=14,SummaryLabelHeight=17;
     private readonly GraphicsDevice device=GraphicsDevice.Default;
-    private readonly IplFont font=IplFont.Load();
-    private readonly Draw2D ui=new Draw2D(GraphicsDevice.Default,new Draw2DOptions{Width=640,Height=480,ScaleMode=CanvasScaleMode.Fit,VertexCapacity=8192});
+    private readonly Font font=Font.FromSystem();
+    private readonly Draw2D ui=new Draw2D(GraphicsDevice.Default,new Draw2DOptions{Width=640,Height=480,ScaleMode=CanvasScaleMode.Fit,VertexCapacity=8192,SpriteCapacity=32});
     private readonly string[] lines=new string[5],failureLines=new string[3],operationLines=new string[2],detailLines=new string[3];
     private readonly string[] summaryLines=new string[4];
     private readonly Func<string,float> measure,measureDiagnostic;
