@@ -25,7 +25,7 @@ internal sealed class StableImage
 
 internal static class StableImageDiscovery
 {
-    private delegate bool VisitImage(string path,string version);
+    private delegate void VisitImage(string path,string version);
 
     internal static bool TryFileVersion(string path,out string version)
     {
@@ -73,7 +73,6 @@ internal static class StableImageDiscovery
         await VisitImagesAsync(root,"",true,token,reportPath,(path,version)=>{
             if(best==null||CompareVersions(version,best.Version)>0||CompareVersions(version,best.Version)==0&&ComparePaths(path,best.Path)<0)
                 best=new StableImage(path,version);
-            return false;
         });
         token.ThrowIfCancellationRequested();return best??throw new IOException("No stable AnimalTown ISO was found on the GC Loader volume");
     }
@@ -81,9 +80,8 @@ internal static class StableImageDiscovery
     {
         string found = "";
         await VisitImagesAsync(root, "", false, CancellationToken.None, null, (path, version) => {
-            if (version != installedVersion) return false;
-            found = path;
-            return true;
+            if (version == installedVersion && (found.Length == 0 || ComparePaths(path, found) < 0))
+                found = path;
         });
         return found;
     }
@@ -93,7 +91,6 @@ internal static class StableImageDiscovery
         Action<string> reportPath = path => currentPath = path;
         VisitImage removeOlder = (path, version) => {
             if (CompareVersions(version, releaseVersion) < 0) File.Delete(path);
-            return false;
         };
         foreach (string root in roots)
         {
@@ -147,7 +144,7 @@ internal static class StableImageDiscovery
                 // Real read failures abort; bad/foreign headers are rejected.
                 if(!ImageFiles.TryReadVersion(path,header,out string version))continue;
                 if(stableOnly){try{ReleaseInfo.ParseStableVersion(version);}catch(FormatException){continue;}}
-                if(visit(path,version))return;
+                visit(path,version);
             }
         }finally{
             for(int i=0;i<cursors.Length;i++)cursors[i]?.Dispose();

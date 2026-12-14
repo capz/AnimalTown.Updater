@@ -380,7 +380,8 @@ try{
     interrupted=false;try{await pending;}catch(OperationCanceledException){interrupted=true;}
     Check(interrupted&&File.Exists(selected.Path),"cancellation after a scan yield releases its enumeration and preserves installed data");
     Image("AnimalTown-20.0.0.iso","20.0.0");
-    Check(await StableImageDiscovery.FindVersionAsync(volume,"1.10.12")==selected.Path,"return finds the running build even when a newer image is present");
+    Check(await StableImageDiscovery.FindVersionAsync(volume,"1.10.12")==selected.Path,
+        "return picks the lowest path for the running build even with duplicates and newer images");
     Check(await StableImageDiscovery.FindVersionAsync(volume,"1005.0.0+abcdef123456")==Path.Combine(volume,"renamed-preview.iso"),
         "return finds the exact development build by its embedded version after renaming");
     Check(await StableImageDiscovery.FindVersionAsync(volume,"0.1.0")=="","return leaves Swiss in the browser when the running build is unavailable");

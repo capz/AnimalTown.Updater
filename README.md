@@ -15,8 +15,10 @@ Swiss receives separate `Autoload=<image>`, `AutoBoot=Yes`, `BS2Boot=No` and
 newly installed image uses this handoff. An already-current or newer running
 disc reports success and waits for **B** to return. Canceling an update also
 returns through Swiss. The updater looks for the exact running build on
-mounted bootable cards and opens the Swiss browser when that build cannot be
-found. If Swiss is unavailable, the updater shows the error and lets you retry.
+mounted bootable cards. When a card has several copies of that version, the
+updater uses the first path in case-insensitive ordinal order. If no match is
+found it opens the Swiss browser. If Swiss is unavailable, the updater shows
+the error and lets you retry.
 Swiss is the image loader. Its startup or error screens can appear, and holding
 B retains Swiss's intentional autoboot override. This restarts the game; it does
 not restore the previous process's live memory.
@@ -187,7 +189,7 @@ updater itself, so unmounting or replacing the source ISO cannot remove it.
 
 Place a supported official normal Swiss DOL at the root of an available SD card.
 The updater checks the selected card first. Its filename can
-stay `boot.dol`, `swiss_r2119.dol`, `SWISS.DOL` or another `.dol` name. The updater
+stay `boot.dol`, `swiss_r2174.dol`, `SWISS.DOL` or another `.dol` name. The updater
 checks file contents, chooses the newest recognized revision on each card and
 uses a deterministic path ordering for duplicates. The old
 `animaltown-updater/swiss.dol` location remains a content-validated fallback
@@ -196,8 +198,8 @@ when a card has no supported root DOL.
 DOL headers describe executable layout and do not contain a Swiss identity.
 Official Swiss payloads are compressed, so the updater validates layout/launch
 arguments and streams a SHA-256 fingerprint through a fixed 16 KiB buffer.
-The catalog covers 12 official normal releases, including r2119; exact revisions
-and official checksum provenance are in [build/swiss-builds.json](build/swiss-builds.json).
+The catalog covers 13 official normal releases, including Swiss v0.7.0 (r2174).
+Exact revisions and official checksum provenance are in [build/swiss-builds.json](build/swiss-builds.json).
 New or custom builds need a catalog update. Use the archive's normal
 `DOL/swiss_rXXXX.dol`, since legacy-LZ variants cannot accept launch arguments.
 No Swiss binary is bundled with the updater.

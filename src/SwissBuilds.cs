@@ -14,6 +14,7 @@ internal sealed class SwissBuild
 internal static class SwissBuilds
 {
     internal static readonly SwissBuild[] Official={
+        new SwissBuild(2174,905800,"cfcce5983833c0dc0d0a366e396d041170918accf6f22ad3325d40e138b484d8"),
         new SwissBuild(2119,1350216,"3a19ea4b814ed7d43d7dbc81c49f981c215698cfaae6ed7bca471517a74aa1d1"),
         new SwissBuild(2092,790920,"b844ece3877621f6256a1eb8d196af9d0a3b58c3e17bde7e94d239b5bb668fff"),
         new SwissBuild(2073,787720,"5553ad6641716ea7d1ceb155490f18485096e3ffe25617f1901c6c0500e2fa75"),
